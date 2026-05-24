@@ -1,0 +1,105 @@
+services:
+  shopez-db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: shopez-db
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=Password123!
+    ports:
+      - "1433:1433"
+    volumes:
+      - mssql-data:/var/opt/mssql
+    networks:
+      - shopez-network
+
+  user-service:
+    build:
+      context: ./Backend/services/user-service
+      dockerfile: Dockerfile
+    container_name: user-service
+    environment:
+      - ConnectionStrings__DefaultConnection=Server=shopez-db;Database=shopez_db;User Id=sa;Password=Password123!;TrustServerCertificate=True;
+      - ASPNETCORE_ENVIRONMENT=Development
+      - Kestrel__Endpoints__Http__Url=http://0.0.0.0:80
+    depends_on:
+      - shopez-db
+    networks:
+      - shopez-network
+
+  product-service:
+    build:
+      context: ./Backend/services/product-service
+      dockerfile: Dockerfile
+    container_name: product-service
+    environment:
+      - ConnectionStrings__DefaultConnection=Server=shopez-db;Database=shopez_db;User Id=sa;Password=Password123!;TrustServerCertificate=True;
+      - ASPNETCORE_ENVIRONMENT=Development
+      - Kestrel__Endpoints__Http__Url=http://0.0.0.0:80
+    depends_on:
+      - shopez-db
+    networks:
+      - shopez-network
+
+  cart-service:
+    build:
+      context: ./Backend/services/cart-service
+      dockerfile: Dockerfile
+    container_name: cart-service
+    environment:
+      - ConnectionStrings__DefaultConnection=Server=shopez-db;Database=shopez_db;User Id=sa;Password=Password123!;TrustServerCertificate=True;
+      - ASPNETCORE_ENVIRONMENT=Development
+      - Kestrel__Endpoints__Http__Url=http://0.0.0.0:80
+    depends_on:
+      - shopez-db
+    networks:
+      - shopez-network
+
+  order-service:
+    build:
+      context: ./Backend/services/order-service
+      dockerfile: Dockerfile
+    container_name: order-service
+    environment:
+      - ConnectionStrings__DefaultConnection=Server=shopez-db;Database=shopez_db;User Id=sa;Password=Password123!;TrustServerCertificate=True;
+      - ASPNETCORE_ENVIRONMENT=Development
+      - Kestrel__Endpoints__Http__Url=http://0.0.0.0:80
+    depends_on:
+      - shopez-db
+    networks:
+      - shopez-network
+
+  api-gateway:
+    build:
+      context: ./Backend/api-gateway
+      dockerfile: Dockerfile
+    container_name: api-gateway
+    ports:
+      - "5000:80"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+    depends_on:
+      - user-service
+      - product-service
+      - cart-service
+      - order-service
+    networks:
+      - shopez-network
+
+  shopez-front:
+    build:
+      context: ./Frontend/ShopEZ
+      dockerfile: Dockerfile
+    container_name: shopez-front
+    ports:
+      - "4200:80"
+    depends_on:
+      - api-gateway
+    networks:
+      - shopez-network
+
+networks:
+  shopez-network:
+    driver: bridge
+
+volumes:
+  mssql-data:
